@@ -1,5 +1,5 @@
 from typing import cast
-from unittest.mock import MagicMock
+from unittest.mock import AsyncMock, MagicMock
 
 import jwt
 import pytest
@@ -7,7 +7,7 @@ from starlette.datastructures import URL
 from starlette.requests import Request
 from utils import Response, make_fake_async_client
 
-from fastapi_sso import AppleSSO, BitbucketSSO, NotionSSO, OpenID, SSOLoginError
+from fastapi_sso import AppleSSO, BitbucketSSO, DiscordSSO, GithubSSO, NotionSSO, OpenID, SSOLoginError
 from fastapi_sso.sso.base import SecurityWarning
 
 
@@ -45,7 +45,9 @@ async def test_bitbucket_openid_response():
     class FakeSesssion:
         async def get(self, url: str) -> MagicMock:
             response = MagicMock()
-            response.json.return_value = {"values": [{"email": "test@example.com"}]}
+            response.json.return_value = {
+                "values": [{"email": "test@example.com", "is_primary": True, "is_confirmed": True}]
+            }
             return response
 
     openid = OpenID(
@@ -61,6 +63,81 @@ async def test_bitbucket_openid_response():
         await sso.openid_from_response(valid_response)
 
     assert openid == await sso.openid_from_response(valid_response, FakeSesssion())
+
+
+@pytest.mark.parametrize(
+    ("emails", "expected"),
+    [
+        pytest.param(
+            [
+                {"email": "unconfirmed@example.com", "is_primary": False, "is_confirmed": False},
+                {"email": "primary@example.com", "is_primary": True, "is_confirmed": True},
+            ],
+            "primary@example.com",
+            id="unconfirmed-listed-first",
+        ),
+        pytest.param(
+            [
+                {"email": "secondary@example.com", "is_primary": False, "is_confirmed": True},
+                {"email": "primary@example.com", "is_primary": True, "is_confirmed": True},
+            ],
+            "primary@example.com",
+            id="primary-preferred",
+        ),
+        pytest.param(
+            [
+                {"email": "unconfirmed@example.com", "is_primary": True, "is_confirmed": False},
+                {"email": "secondary@example.com", "is_primary": False, "is_confirmed": True},
+            ],
+            "secondary@example.com",
+            id="unconfirmed-primary-skipped",
+        ),
+        pytest.param(
+            [{"email": "unconfirmed@example.com", "is_primary": True, "is_confirmed": False}],
+            None,
+            id="only-unconfirmed",
+        ),
+        pytest.param([{"email": "unknown@example.com"}], None, id="flags-missing"),
+        pytest.param([], None, id="no-emails"),
+    ],
+)
+async def test_bitbucket_returns_only_confirmed_email(emails: list[dict], expected: str | None):
+    session = MagicMock()
+    session.get = AsyncMock(return_value=Response(url="", json_content={"values": emails}))
+    openid = await BitbucketSSO("client_id", "client_secret").openid_from_response({"uuid": "{user-id}"}, session)
+    assert openid.email == expected
+    assert openid.id == "user-id"
+
+
+@pytest.mark.parametrize("flags", [{"verified": False}, {"verified": None}, {}])
+async def test_discord_omits_unverified_email(flags: dict):
+    openid = await DiscordSSO("client_id", "client_secret").openid_from_response(
+        {"id": "user-id", "email": "unverified@example.com", **flags}
+    )
+    assert openid.email is None
+    assert openid.id == "user-id"
+
+
+@pytest.mark.parametrize(
+    ("flags", "expected"),
+    [
+        ({"verified": True}, "primary@example.com"),
+        ({"verified": False}, None),
+        ({}, None),
+    ],
+)
+async def test_github_returns_only_verified_primary_email(flags: dict, expected: str | None):
+    emails = [
+        {"email": "secondary@example.com", "primary": False, "verified": True},
+        {"email": "primary@example.com", "primary": True, **flags},
+    ]
+    session = MagicMock()
+    session.get = AsyncMock(return_value=MagicMock(status_code=200, json=lambda: emails))
+    openid = await GithubSSO("client_id", "client_secret").openid_from_response(
+        {"id": 1, "login": "user", "avatar_url": None, "email": None}, session
+    )
+    assert openid.email == expected
+    assert openid.id == "1"
 
 
 async def test_apple_login_url_uses_form_post():

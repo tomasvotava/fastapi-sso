@@ -49,9 +49,12 @@ class BitbucketSSO(SSOBase):
         }
 
     async def openid_from_response(self, response: dict, session: Optional["httpx.AsyncClient"] = None) -> OpenID:
-        email = await self.get_useremail(session=session)
+        emails = (await self.get_useremail(session=session))["values"]
+        # Bitbucket also lists addresses the user has not proven to own.
+        confirmed = [item for item in emails if item.get("is_confirmed") is True]
+        email = next((item for item in confirmed if item.get("is_primary") is True), next(iter(confirmed), None))
         return OpenID(
-            email=email["values"][0]["email"],
+            email=email["email"] if email else None,
             display_name=response.get("display_name"),
             provider=self.provider,
             id=str(response.get("uuid")).strip("{}"),

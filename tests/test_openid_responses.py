@@ -270,6 +270,7 @@ sso_test_cases: tuple[tuple[type[SSOBase], dict[str, Any], OpenID], ...] = (
             "id": "test",
             "avatar": "avatar",
             "email": "test@example.com",
+            "verified": True,
             "global_name": "Test User",
             "username": "testuser",
         },
