@@ -16,9 +16,11 @@ jobs:
         with:
           python-version: 3.12
 
+      - name: Install uv
+        uses: astral-sh/setup-uv@v10.4.2
+
       - name: Install Poetry
-        run: |
-          curl -sSL https://install.python-poetry.org | python3 -
+        run: uv tool install poetry && poetry --version
 
       - name: Install dependencies
         run: poetry install
