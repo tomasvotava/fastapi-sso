@@ -24,7 +24,7 @@ class GithubSSO(SSOBase):
         }
 
     async def _get_primary_email(self, session: Optional["httpx.AsyncClient"] = None) -> str | None:
-        """Attempt to get primary email from Github for a current user.
+        """Attempt to get verified primary email from Github for a current user.
         The session received must be authenticated.
         """
         if not session:
@@ -34,7 +34,7 @@ class GithubSSO(SSOBase):
             return None
         emails = response.json()
         for email in emails:
-            if email["primary"]:
+            if email["primary"] and email.get("verified") is True:
                 return email["email"]
         return None
 
