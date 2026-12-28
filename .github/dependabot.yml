@@ -10,3 +10,13 @@ updates:
       interval: "weekly"
     labels:
       - dependencies
+  - package-ecosystem: "github-actions"
+    groups:
+      actions:
+        patterns:
+          - "*"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    labels:
+      - dependencies
