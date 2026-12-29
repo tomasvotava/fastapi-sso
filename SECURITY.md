@@ -17,6 +17,19 @@ latest release receives security fixes.
 
 Upgrade to the latest release before reporting, so we don't spend time on something already fixed.
 
+## What Counts as a Vulnerability
+
+`fastapi-sso` is the glue between a login provider and your app. If the glue doesn't hold, I want to know: a forged login
+gets through, or we lose or twist something the provider told us.
+
+What the glue can't fix:
+
+- **Providers that don't verify emails.** We pass on what they tell us, see
+  [Verified emails](https://tomasvotava.github.io/fastapi-sso/how-to-guides/verified-emails/).
+- **Apps that trust an unverified email.** That includes linking accounts by it.
+
+Not sure which one you've got? Report it anyway.
+
 ## Reporting a Vulnerability
 
 **Report privately, not in the public issue tracker.**
