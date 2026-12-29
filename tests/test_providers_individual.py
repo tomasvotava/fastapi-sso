@@ -44,7 +44,7 @@ async def test_bitbucket_openid_response():
 
     class FakeSesssion:
         async def get(self, url: str) -> MagicMock:
-            response = MagicMock()
+            response = MagicMock(status_code=200)
             response.json.return_value = {
                 "values": [{"email": "test@example.com", "is_primary": True, "is_confirmed": True}]
             }
