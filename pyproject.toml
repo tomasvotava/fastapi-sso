@@ -1,6 +1,6 @@
 [project]
 name = "fastapi-sso"
-version = "0.23.1"
+version = "0.24.0"
 description = "FastAPI plugin to enable SSO to most common providers (such as Facebook login, Google login and login via Microsoft Office 365 Account)"
 authors = [{ name = "Tomas Votava", email = "info@tomasvotava.eu" }]
 requires-python = ">=3.10,<4.0"
