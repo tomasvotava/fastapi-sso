@@ -1,6 +1,8 @@
 version: 2
 updates:
   - package-ecosystem: "uv"
+    allow:
+      - dependency-type: "all"
     groups:
       all:
         patterns:
