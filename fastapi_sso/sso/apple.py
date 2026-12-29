@@ -11,12 +11,19 @@ if TYPE_CHECKING:
 
 
 class AppleSSO(SSOBase):
-    """Class providing login via Apple ID OAuth."""
+    """Class providing login via Apple ID OAuth.
+
+    Requires HTTPS. Don't set `allow_insecure_http`, not even behind a proxy that handles HTTPS: browsers wouldn't send
+    the login cookies back, because Apple calls back with a cross-site POST request.
+
+    Install `python-multipart`, Starlette needs it to read that request.
+    """
 
     provider = "apple"
     scope: ClassVar = ["openid", "email"]
     use_id_token_for_user_info: ClassVar = True
     use_basic_auth: ClassVar = False
+    cookie_samesite = "none"
 
     async def get_login_url(
         self,

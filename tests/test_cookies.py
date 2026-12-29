@@ -2,7 +2,7 @@ import pytest
 from starlette.requests import Request
 from starlette.responses import Response
 
-from fastapi_sso import GoogleSSO, SSOBase, TidalSSO, TwitterSSO
+from fastapi_sso import AppleSSO, GoogleSSO, SSOBase, TidalSSO, TwitterSSO
 
 
 def set_cookie_headers(response: Response) -> dict[str, str]:
@@ -94,3 +94,33 @@ async def test_forged_code_verifier_cookie_is_ignored(sso: SSOBase, monkeypatch:
     async with sso:
         with pytest.warns(UserWarning, match="PKCE code verifier was not found"):
             assert await sso.verify_and_process(callback) is None
+
+
+async def test_apple_state_survives_cross_site_post(monkeypatch: pytest.MonkeyPatch):
+    async def fake_process_login(self, code, request, **kwargs):
+        return "logged-in"
+
+    monkeypatch.setattr(SSOBase, "process_login", fake_process_login)
+    sso = AppleSSO("client_id", "client_secret", redirect_uri="https://localhost/callback")
+    async with sso:
+        cookie = set_cookie_headers(await sso.get_login_redirect())["__Host-sso_state"]
+        assert cookie.endswith("; HttpOnly; Path=/; SameSite=none; Secure")
+
+        body = f"code=code&state={sso._generated_state}".encode()
+
+        async def receive():
+            return {"type": "http.request", "body": body, "more_body": False}
+
+        scope = {
+            "type": "http",
+            "method": "POST",
+            "scheme": "https",
+            "server": ("localhost", 443),
+            "path": "/callback",
+            "query_string": b"",
+            "headers": [
+                (b"cookie", cookie.partition(";")[0].encode()),
+                (b"content-type", b"application/x-www-form-urlencoded"),
+            ],
+        }
+        assert await sso.verify_and_process(Request(scope, receive)) == "logged-in"
