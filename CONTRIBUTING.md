@@ -5,12 +5,12 @@ of your abilities and possibilities.
 
 ## Dependencies management
 
-Seeing the file `poetry.lock` you may have guessed this project relies on [Poetry](https://python-poetry.org/)
-to manage dependencies.
+Seeing the file `uv.lock` you may have guessed this project relies on [uv](https://docs.astral.sh/uv/)
+to manage dependencies. Run `uv sync` to install them.
 
 If there is a need for a 3rd party dependency in order to integrate login provider, please try to make
-use of [extras](https://python-poetry.org/docs/pyproject/#extras) in order not to make `fastapi-sso`
-any heavier. Any dependency apart from the ones listed in `tool.poetry.dependencies` in
+use of [extras](https://docs.astral.sh/uv/concepts/projects/dependencies/#optional-dependencies) in order not to make `fastapi-sso`
+any heavier. Any dependency apart from the ones listed in `project.dependencies` in
 [`pyproject.toml`](https://github.com/tomasvotava/fastapi-sso/tree/master/pyproject.toml)
 should be an extra along with it being optional. If you are not shure how to do this, let me know
 the dependency in PR and I will add it before merging your code.
@@ -37,7 +37,7 @@ the code formatted this way.
 It is easy to reformat the code by calling `black` from the repository root:
 
 ```console
-$ poe black
+$ uv run poe black
 
 All done! ✨ 🍰 ✨
 13 files left unchanged.
@@ -50,7 +50,7 @@ I use `ruff`. Detailed configuration is to be found in `pyproject.toml` file.
 Check your code by calling:
 
 ```console
-$ poe ruff
+$ uv run poe ruff
 
 Poe => ruff check fastapi_sso
 All checks passed!
@@ -65,7 +65,7 @@ when you submit the PR.
 Try to keep the code statically typechecked using `mypy`. Check that everything is alright by running:
 
 ```console
-$ poe mypy
+$ uv run poe mypy
 
 Success: no issues found in 13 source files
 ```
@@ -75,7 +75,7 @@ Success: no issues found in 13 source files
 I use `pre-commit` to run all the above checks before committing. You can install it by calling:
 
 ```console
-$ poe pre-commit install
+$ uv run poe pre-commit install
 pre-commit installed at .git/hooks/pre-commit
 ```
 
@@ -87,7 +87,7 @@ do it, let me know in the PR and I'll try to help you.
 Run the tests by calling:
 
 ```console
-poe test
+uv run poe test
 ```
 
 ## Documentation

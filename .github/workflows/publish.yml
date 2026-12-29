@@ -11,21 +11,15 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - name: Set up Python
-        uses: actions/setup-python@v7
-        with:
-          python-version: 3.12
-
-      - name: Install uv
+      - name: Install uv and Python
         uses: astral-sh/setup-uv@v10.4.2
+        with:
+          python-version: "3.12"
 
-      - name: Install Poetry
-        run: uv tool install poetry && poetry --version
-
-      - name: Install dependencies
-        run: poetry install
+      - name: Build package
+        run: uv build
 
       - name: Publish package
-        run: poetry publish --build
+        run: uv publish
         env:
-          POETRY_PYPI_TOKEN_PYPI: ${{ secrets.PYPI_TOKEN }}
+          UV_PUBLISH_TOKEN: ${{ secrets.PYPI_TOKEN }}

@@ -6,7 +6,6 @@ jobs:
   lint:
     runs-on: ubuntu-latest
     env:
-      POETRY_VIRTUALENVS_CREATE: "false"
       coverage_json: "{}"
     strategy:
       matrix:
@@ -18,21 +17,16 @@ jobs:
           - "3.14"
     steps:
       - uses: actions/checkout@v7
-      - name: Set up Python ${{ matrix.python-version }}
-        uses: actions/setup-python@v7
+      - name: Install uv and Python ${{ matrix.python-version }}
+        uses: astral-sh/setup-uv@v10.4.2
         with:
           python-version: ${{ matrix.python-version }}
-      - name: Install uv
-        uses: astral-sh/setup-uv@v10.4.2
-      - name: Install poetry
-        run: uv tool install poetry && poetry --version
       - name: Install dependencies
-        run: |
-          POETRY_VIRTUALENVS_CREATE=false poetry install
+        run: uv sync --locked
       - name: pytest
-        run: poetry run poe test --junitxml=pytest-results-${{ matrix.python-version }}.xml
+        run: uv run poe test --junitxml=pytest-results-${{ matrix.python-version }}.xml
       - name: coverage
-        run: poetry run poe coverage
+        run: uv run poe coverage
       - name: Upload coverage to Codecov
         uses: codecov/codecov-action@v7
         with:
