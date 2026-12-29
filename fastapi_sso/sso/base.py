@@ -132,6 +132,11 @@ class SSOBase:
     additional_headers: ClassVar[dict[str, Any] | None] = None
     uses_pkce: bool = False
     requires_state: bool = True
+    cookie_samesite: Literal["lax", "none"] = "lax"
+    """`SameSite` of the login cookies. Use `none` if the provider calls back with a cross-site POST request.
+
+    Always `lax` if `allow_insecure_http` is set, because browsers accept `none` only over HTTPS.
+    """
     use_id_token_for_user_info: ClassVar[bool] = False
     use_basic_auth: ClassVar[bool] = True
     # Only asymmetric algorithms: the response is verified with a public key from the
@@ -203,6 +208,20 @@ class SSOBase:
         set with `Secure`, `Path=/` and no `Domain`, otherwise browsers reject it.
         """
         return self._cookie_name("sso_state")
+
+    @property
+    def pkce_cookie_name(self) -> str:
+        """Name of the cookie that carries the PKCE code verifier. Works the same way as `state_cookie_name`."""
+        return self._cookie_name("pkce_code_verifier")
+
+    def _set_cookie(self, response: RedirectResponse, name: str, value: str) -> None:
+        response.set_cookie(
+            name,
+            value,
+            httponly=True,
+            samesite="lax" if self.allow_insecure_http else self.cookie_samesite,
+            secure=not self.allow_insecure_http,
+        )
 
     @property
     def state(self) -> str | None:
@@ -514,15 +533,9 @@ class SSOBase:
             self._binds_state_cookie = False
         response = RedirectResponse(login_uri, 303)
         if self.uses_pkce:
-            response.set_cookie("pkce_code_verifier", str(self._pkce_code_verifier))
+            self._set_cookie(response, self.pkce_cookie_name, str(self._pkce_code_verifier))
         if state is not None:
-            response.set_cookie(
-                self.state_cookie_name,
-                state,
-                httponly=True,
-                samesite="lax",
-                secure=not self.allow_insecure_http,
-            )
+            self._set_cookie(response, self.state_cookie_name, state)
         return response
 
     @overload
@@ -601,7 +614,7 @@ class SSOBase:
                 raise SSOLoginError(401, "Invalid state")
         pkce_code_verifier: str | None = None
         if self.uses_pkce:
-            pkce_code_verifier = request.cookies.get("pkce_code_verifier")
+            pkce_code_verifier = _read_cookie(request, self.pkce_cookie_name)
             if pkce_code_verifier is None:
                 warnings.warn(
                     "PKCE code verifier was not found in the request Cookie. This will probably lead to a login error."

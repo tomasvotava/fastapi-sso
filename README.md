@@ -38,7 +38,7 @@ Quick links for the eager ones:
 
 ## Security Notice
 
-### Version `0.26.0` Update: State Cookie Renamed
+### Version `0.26.0` Update: Login Cookies Renamed
 
 The `state` cookie could be set by any other subdomain of your site, which allowed login CSRF despite `state`
 validation. It is now called `__Host-sso_state`, and browsers only accept that name from your app's own host.
@@ -47,9 +47,11 @@ validation. It is now called `__Host-sso_state`, and browsers only accept that n
 the cookie with `Secure`, `Path=/` and no `Domain`. Logins in progress during the upgrade have to be repeated.
 In tests, fake requests need Starlette `Headers` with a `cookie` header, `request.cookies` is no longer read.
 
+The PKCE cookie follows the same rules (`sso.pkce_cookie_name`) and is no longer readable by JavaScript.
+
 You are not protected if you use:
 
-- `allow_insecure_http=True`. The cookie keeps its old name, because browsers require HTTPS for the new one. Don't use
+- `allow_insecure_http=True`. The cookies keep their old names, because browsers require HTTPS for the new ones. Don't use
   it in production, not even behind a proxy that handles HTTPS.
 - `requires_state = False`. Callbacks without `state` are accepted.
 
