@@ -17,21 +17,16 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
-    env:
-      POETRY_VIRTUALENVS_CREATE: "false"
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
-        with:
-          python-version: 3.12
-      - name: Install uv
+      - name: Install uv and Python
         uses: astral-sh/setup-uv@v10.4.2
-      - name: Install poetry
-        run: uv tool install poetry && poetry --version
+        with:
+          python-version: "3.12"
       - name: Install dependencies
-        run: poetry install
+        run: uv sync --locked
       - name: Build docs
-        run: poetry run poe docs
+        run: uv run poe docs
       - name: Setup Pages
         id: pages
         uses: actions/configure-pages@v6
