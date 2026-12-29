@@ -29,6 +29,7 @@ class NotionSSO(SSOBase):
         return OpenID(
             id=owner["user"]["id"],
             email=owner["user"]["person"]["email"],
+            email_verified=owner["user"]["person"].get("email_verified"),
             picture=owner["user"]["avatar_url"],
             display_name=owner["user"]["name"],
             provider=self.provider,

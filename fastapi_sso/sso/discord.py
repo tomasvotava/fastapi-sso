@@ -46,9 +46,12 @@ class DiscordSSO(SSOBase):
         if user_id and avatar:
             picture = f"https://cdn.discordapp.com/avatars/{user_id}/{avatar}.png"
 
+        # Discord also returns an address the user has not proven to own.
+        email = response.get("email") if response.get("verified") is True else None
+
         return OpenID(
-            # Discord also returns an address the user has not proven to own.
-            email=response.get("email") if response.get("verified") is True else None,
+            email=email,
+            email_verified=True if email else None,
             display_name=response.get("global_name"),
             provider=self.provider,
             id=user_id,

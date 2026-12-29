@@ -279,6 +279,7 @@ sso_test_cases: tuple[tuple[type[SSOBase], dict[str, Any], OpenID], ...] = (
             first_name="testuser",
             id="test",
             picture="https://cdn.discordapp.com/avatars/test/avatar.png",
+            email_verified=True,
             provider="discord",
             display_name="Test User",
         ),

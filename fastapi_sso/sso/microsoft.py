@@ -11,7 +11,11 @@ if TYPE_CHECKING:
 
 
 class MicrosoftSSO(SSOBase):
-    """Class providing login using Microsoft OAuth."""
+    """Class providing login using Microsoft OAuth.
+
+    Microsoft does not say whether the email address is verified, and the default `common` tenant accepts
+    accounts from any organization. See [Verified emails](https://tomasvotava.github.io/fastapi-sso/how-to-guides/verified-emails/).
+    """
 
     provider = "microsoft"
     scope: ClassVar = ["openid", "User.Read", "email"]

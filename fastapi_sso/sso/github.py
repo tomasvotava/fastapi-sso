@@ -39,8 +39,14 @@ class GithubSSO(SSOBase):
         return None
 
     async def openid_from_response(self, response: dict, session: Optional["httpx.AsyncClient"] = None) -> OpenID:
+        email = response.get("email")
+        email_verified = None
+        if not email:
+            email = await self._get_primary_email(session)
+            email_verified = True if email else None
         return OpenID(
-            email=response.get("email") or (await self._get_primary_email(session)),
+            email=email,
+            email_verified=email_verified,
             provider=self.provider,
             id=str(response["id"]),
             display_name=response["login"],

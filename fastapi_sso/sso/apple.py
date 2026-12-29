@@ -54,5 +54,6 @@ class AppleSSO(SSOBase):
         return OpenID(
             id=response.get("sub"),
             email=response.get("email"),
+            email_verified=response.get("email_verified"),
             provider=self.provider,
         )

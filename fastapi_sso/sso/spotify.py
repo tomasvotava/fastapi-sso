@@ -9,7 +9,10 @@ if TYPE_CHECKING:
 
 
 class SpotifySSO(SSOBase):
-    """Class providing login via Spotify OAuth."""
+    """Class providing login via Spotify OAuth.
+
+    Spotify does not verify email addresses, see [Verified emails](https://tomasvotava.github.io/fastapi-sso/how-to-guides/verified-emails/).
+    """
 
     provider = "spotify"
     scope: ClassVar = ["user-read-private", "user-read-email"]
