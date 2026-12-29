@@ -19,7 +19,7 @@ def create_provider(
     name: str = "generic",
     default_scope: list[str] | None = None,
     discovery_document: DiscoveryDocument | Callable[[SSOBase], DiscoveryDocument],
-    response_convertor: Callable[[dict[str, Any], Optional["httpx.AsyncClient"]], OpenID] | None = None
+    response_convertor: Callable[[dict[str, Any], Optional["httpx.AsyncClient"]], OpenID] | None = None,
 ) -> type[SSOBase]:
     """A factory to create a generic OAuth client usable with almost any OAuth provider.
     Returns a class.
