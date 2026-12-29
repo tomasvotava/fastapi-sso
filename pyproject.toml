@@ -58,6 +58,7 @@ dev = [
     "pytest-cov>=4,<8",
     "uvicorn>=0.23.1",
     "ruff>=0.4.2,<0.18.0",
+    "commitizen>=4.20.1,<5",
 ]
 
 [tool.pytest.ini_options]
@@ -80,6 +81,16 @@ module-root = ""
 [build-system]
 requires = ["uv_build>=0.14.0,<0.15.0"]
 build-backend = "uv_build"
+
+[tool.commitizen]
+name = "cz_conventional_commits"
+tag_format = "$version"
+version_scheme = "semver"
+update_changelog_on_bump = true
+changelog_incremental = true
+version_provider = "pep621"
+# The bump changes the project version recorded in uv.lock; relocking here puts it in the bump commit.
+pre_bump_hooks = ["uv lock"]
 
 [tool.black]
 line-length = 120
