@@ -1,8 +1,10 @@
 # type: ignore
 
 import warnings
+from urllib.parse import urlencode
 
 import pytest
+from starlette.requests import Request as StarletteRequest
 from utils import Request
 
 from fastapi_sso.sso.base import DiscoveryDocument, OpenID, SecurityWarning, SSOBase, SSOLoginError
@@ -33,7 +35,7 @@ def sso(monkeypatch: pytest.MonkeyPatch) -> FakeSSO:
 
 
 def callback(state: str | None = None, cookie: str | None = None) -> Request:
-    request = Request(cookies={"sso_state": cookie} if cookie is not None else None)
+    request = Request(cookies={"__Host-sso_state": cookie} if cookie is not None else None)
     request.query_params["code"] = "code"
     if state is not None:
         request.query_params["state"] = state
@@ -74,6 +76,64 @@ async def test_callback_with_matching_cookie_is_accepted(sso: FakeSSO):
         assert await sso.verify_and_process(callback(state="state", cookie="state")) == "logged-in"
 
 
+def raw_callback(*cookie_headers: str) -> StarletteRequest:
+    """Unlike `callback`, goes through the cookie parsing of a real request."""
+    return StarletteRequest(
+        {
+            "type": "http",
+            "method": "GET",
+            "query_string": b"code=code&state=attacker-state",
+            "headers": [(b"cookie", header.encode("latin-1")) for header in cookie_headers],
+        }
+    )
+
+
+@pytest.mark.parametrize(
+    "cookie_header",
+    [
+        "sso_state=attacker-state",
+        "\xa0__Host-sso_state=attacker-state",
+        "\x85__Host-sso_state=attacker-state",
+        "__Host-sso_state\xa0=attacker-state",
+        "__host-sso_state=attacker-state",
+    ],
+)
+async def test_cookie_from_sibling_domain_is_ignored(sso: FakeSSO, cookie_header: str):
+    async with sso:
+        with pytest.raises(SSOLoginError, match="State cookie not found"):
+            await sso.verify_and_process(raw_callback(cookie_header))
+        with pytest.raises(SSOLoginError, match="Invalid state"):
+            await sso.verify_and_process(raw_callback(f"__Host-sso_state=victim-state; {cookie_header}"))
+        with pytest.raises(SSOLoginError, match="Invalid state"):
+            await sso.verify_and_process(raw_callback("__Host-sso_state=victim-state", cookie_header))
+
+
+async def test_state_cookie_in_second_header_is_accepted(sso: FakeSSO):
+    async with sso:
+        assert await sso.verify_and_process(raw_callback("other=1", "__Host-sso_state=attacker-state")) == "logged-in"
+
+
+@pytest.mark.parametrize("state", ["plain", "https://example.com/?a=b&c=d", "with space; and semicolon"])
+async def test_state_cookie_round_trip(sso: FakeSSO, state: str):
+    async with sso:
+        redirect = await sso.get_login_redirect(state=state)
+        request = StarletteRequest(
+            {
+                "type": "http",
+                "method": "GET",
+                "query_string": urlencode({"code": "code", "state": state}).encode(),
+                "headers": [(b"cookie", b"other=1; " + redirect.headers["set-cookie"].split("; HttpOnly")[0].encode())],
+            }
+        )
+        assert await sso.verify_and_process(request) == "logged-in"
+
+
+async def test_insecure_http_accepts_plain_cookie(sso: FakeSSO):
+    sso.allow_insecure_http = True
+    async with sso:
+        assert await sso.verify_and_process(raw_callback("sso_state=attacker-state")) == "logged-in"
+
+
 async def test_state_validation_can_be_opted_out_of(sso: FakeSSO):
     sso.requires_state = False
     async with sso:
@@ -84,10 +144,12 @@ async def test_login_redirect_sets_hardened_state_cookie(sso: FakeSSO):
     async with sso:
         response = await sso.get_login_redirect()
     cookie = response.headers["set-cookie"]
-    assert f"sso_state={sso._generated_state}" in cookie
+    assert f"__Host-sso_state={sso._generated_state}" in cookie
     assert "HttpOnly" in cookie
     assert "Secure" in cookie
     assert "SameSite=lax" in cookie
+    assert "Path=/" in cookie
+    assert "Domain" not in cookie
 
 
 async def test_state_cookie_is_not_secure_over_insecure_http(monkeypatch: pytest.MonkeyPatch):
@@ -95,12 +157,14 @@ async def test_state_cookie_is_not_secure_over_insecure_http(monkeypatch: pytest
     sso = FakeSSO("client_id", "client_secret", redirect_uri="http://localhost/callback", allow_insecure_http=True)
     async with sso:
         response = await sso.get_login_redirect()
-    assert "Secure" not in response.headers["set-cookie"]
+    cookie = response.headers["set-cookie"]
+    assert cookie.startswith(f"sso_state={sso._generated_state};")
+    assert "Secure" not in cookie
 
 
 async def test_login_url_warns_that_state_is_not_bound(sso: FakeSSO):
     async with sso:
-        with pytest.warns(SecurityWarning, match="not bound to the 'sso_state' cookie"):
+        with pytest.warns(SecurityWarning, match="not bound to the '__Host-sso_state' cookie"):
             await sso.get_login_url()
 
 
