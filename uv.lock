@@ -830,7 +830,7 @@ wheels = [
 
 [[package]]
 name = "fastapi-sso"
-version = "0.25.0"
+version = "0.26.0"
 source = { editable = "." }
 default-groups = "all"
 dependencies = [

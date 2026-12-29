@@ -1,3 +1,17 @@
+## 0.26.0 (2026-12-29)
+
+### BREAKING CHANGE
+
+- the PKCE cookie is now called `__Host-pkce_code_verifier` unless `allow_insecure_http` is set. If you set or read it yourself, use `pkce_cookie_name`.
+- the state cookie is now called `__Host-sso_state` unless `allow_insecure_http` is set. If you set or read it yourself, use `state_cookie_name`.
+
+### Fix
+
+- **apple**: send the state cookie with the callback
+- reject logins when the userinfo request fails
+- harden the PKCE cookie
+- bind the state cookie to the app's own host
+
 ## 0.25.0 (2026-12-29)
 
 ### Feat
