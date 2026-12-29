@@ -34,11 +34,13 @@ class BitbucketSSO(SSOBase):
         )
 
     async def get_useremail(self, session: Optional["httpx.AsyncClient"] = None) -> dict:
-        """Get user email"""
+        """Get the response of the emails endpoint, empty if the request fails."""
         if session is None:
             raise ValueError("Session is required to make HTTP requests")
 
         response = await session.get(f"https://api.bitbucket.org/{self.version}/user/emails")
+        if response.status_code != 200:
+            return {}
         return response.json()
 
     async def get_discovery_document(self) -> DiscoveryDocument:
@@ -49,7 +51,7 @@ class BitbucketSSO(SSOBase):
         }
 
     async def openid_from_response(self, response: dict, session: Optional["httpx.AsyncClient"] = None) -> OpenID:
-        emails = (await self.get_useremail(session=session))["values"]
+        emails = (await self.get_useremail(session=session)).get("values", [])
         # Bitbucket also lists addresses the user has not proven to own.
         confirmed = [item for item in emails if item.get("is_confirmed") is True]
         email = next((item for item in confirmed if item.get("is_primary") is True), next(iter(confirmed), None))

@@ -25,6 +25,7 @@ async def test__race_condition():
             self.token = token
             self.headers: dict = {}
             self.text = "{}"
+            self.is_success = True
 
         def json(self):
             return {

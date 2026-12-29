@@ -49,6 +49,8 @@ In tests, fake requests need Starlette `Headers` with a `cookie` header, `reques
 
 The PKCE cookie follows the same rules (`sso.pkce_cookie_name`) and is no longer readable by JavaScript.
 
+A failed userinfo request now raises `SSOLoginError` instead of returning an empty user.
+
 You are not protected if you use:
 
 - `allow_insecure_http=True`. The cookies keep their old names, because browsers require HTTPS for the new ones. Don't use

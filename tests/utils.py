@@ -13,11 +13,13 @@ class Request:
 
 
 class Response:
-    def __init__(self, url="http://localhost", json_content=None, text=None, headers=None):
+    def __init__(self, url="http://localhost", json_content=None, text=None, headers=None, status_code=200):
         self.url = URL(url)
         self.json_content = json_content or {}
         self.text = "{}" if text is None else text
         self.headers = headers or {}
+        self.status_code = status_code
+        self.is_success = 200 <= status_code < 300
 
     def json(self):
         return self.json_content

@@ -732,6 +732,7 @@ class SSOBase:
 
         Raises:
             ReusedOauthClientWarning: If the SSO object is reused, which is not safe and caused security issues.
+            SSOLoginError: If the userinfo request fails or a required ID token is missing.
 
         Returns:
             Optional[OpenID]: User information in OpenID format if the login was successful (convert_response == True).
@@ -798,12 +799,16 @@ class SSOBase:
             uri, headers, _ = self.oauth_client.add_token(await self.userinfo_endpoint)
             headers.update(additional_headers)
             session.headers.update(headers)
+            if convert_response and self.use_id_token_for_user_info:
+                if not self._id_token:
+                    raise SSOLoginError(401, f"Provider {self.provider!r} did not return id token.")
+                return await self.openid_from_token(_decode_id_token(self._id_token), session)
             response = await session.get(uri)
+            if not response.is_success:
+                raise SSOLoginError(
+                    401, f"Userinfo request to provider {self.provider!r} failed with status {response.status_code}"
+                )
             content = await self.parse_userinfo_response(response, session)
             if convert_response:
-                if self.use_id_token_for_user_info:
-                    if not self._id_token:
-                        raise SSOLoginError(401, f"Provider {self.provider!r} did not return id token.")
-                    return await self.openid_from_token(_decode_id_token(self._id_token), session)
                 return await self.openid_from_response(content, session)
             return content
