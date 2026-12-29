@@ -8,7 +8,7 @@ import secrets
 import warnings
 from collections.abc import Callable
 from types import TracebackType
-from typing import Any, ClassVar, Literal, ParamSpec, TypedDict, TypeVar, overload
+from typing import Any, ClassVar, Literal, NotRequired, ParamSpec, TypedDict, TypeVar, overload
 from urllib.parse import parse_qs, urlsplit
 
 import httpx
@@ -49,19 +49,13 @@ def _media_type(response: httpx.Response) -> str:
     return response.headers.get("content-type", "").partition(";")[0].strip().lower()
 
 
-# `total=False` on the subclass makes `jwks_uri` optional while the keys inherited
-# from the base stay required. This is the usual way of mixing both before Python
-# 3.11, where `typing.NotRequired` is not available yet.
-class _DiscoveryDocumentBase(TypedDict):
+class DiscoveryDocument(TypedDict):
+    """Discovery document."""
+
     authorization_endpoint: str
     token_endpoint: str
     userinfo_endpoint: str
-
-
-class DiscoveryDocument(_DiscoveryDocumentBase, total=False):
-    """Discovery document."""
-
-    jwks_uri: str
+    jwks_uri: NotRequired[str]
 
 
 class UnsetStateWarning(UserWarning):
