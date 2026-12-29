@@ -55,12 +55,13 @@ class BitbucketSSO(SSOBase):
         # Bitbucket also lists addresses the user has not proven to own.
         confirmed = [item for item in emails if item.get("is_confirmed") is True]
         email = next((item for item in confirmed if item.get("is_primary") is True), next(iter(confirmed), None))
+        uuid = response.get("uuid")
         return OpenID(
             email=email["email"] if email else None,
             email_verified=True if email else None,
             display_name=response.get("display_name"),
             provider=self.provider,
-            id=str(response.get("uuid")).strip("{}"),
+            id=uuid.strip("{}") if uuid else None,
             first_name=response.get("nickname"),
             picture=response.get("links", {}).get("avatar", {}).get("href"),
         )
