@@ -5,7 +5,7 @@ import jwt
 import pytest
 from starlette.datastructures import URL
 from starlette.requests import Request
-from utils import Response, make_fake_async_client
+from utils import Response, cookie_headers, make_fake_async_client
 
 from fastapi_sso import AppleSSO, BitbucketSSO, DiscordSSO, GithubSSO, NotionSSO, OpenID, SSOLoginError
 from fastapi_sso.sso.base import SecurityWarning
@@ -144,7 +144,7 @@ async def test_github_returns_only_verified_primary_email(flags: dict, expected:
 async def test_apple_login_url_uses_form_post():
     sso = AppleSSO("client_id", "client_secret", redirect_uri="https://localhost/auth/callback")
     async with sso:
-        with pytest.warns(SecurityWarning, match="not bound to the 'sso_state' cookie"):
+        with pytest.warns(SecurityWarning, match="not bound to the '__Host-sso_state' cookie"):
             url = await sso.get_login_url()
     assert "response_mode=form_post" in url
 
@@ -161,8 +161,7 @@ async def test_apple_verify_and_process_form_post_callback(monkeypatch: pytest.M
     class PostRequest:
         method = "POST"
         query_params = {}
-        headers = {}
-        cookies = {"sso_state": "state"}
+        headers = cookie_headers({sso.state_cookie_name: "state"})
         url = URL("https://localhost/auth/callback")
 
         @staticmethod

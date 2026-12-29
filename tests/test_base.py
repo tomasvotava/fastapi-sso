@@ -3,7 +3,7 @@
 import os
 
 import pytest
-from utils import Request
+from utils import Request, cookie_headers
 
 from fastapi_sso.sso.base import SecurityWarning, SSOBase, SSOLoginError, UnsetStateWarning, requires_async_context
 
@@ -48,7 +48,7 @@ class TestSSOBase:
         with pytest.raises(NotImplementedError):
             await sso.openid_from_token({})
 
-        request = Request(cookies={"sso_state": "state"})
+        request = Request(cookies={sso.state_cookie_name: "state"})
         request.query_params["code"] = "code"
         request.query_params["state"] = "state"
         with pytest.raises(NotImplementedError), pytest.warns(
@@ -76,8 +76,7 @@ class TestSSOBase:
         class PostRequest:
             method = "POST"
             query_params = {}
-            headers = {}
-            cookies = {"sso_state": "state-from-form"}
+            headers = cookie_headers({sso.state_cookie_name: "state-from-form"})
             url = "http://localhost/auth/callback"
 
             @staticmethod

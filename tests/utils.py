@@ -1,12 +1,15 @@
-from starlette.datastructures import URL
+from starlette.datastructures import URL, Headers
+
+
+def cookie_headers(cookies: dict[str, str]) -> Headers:
+    return Headers({"cookie": "; ".join(f"{name}={value}" for name, value in cookies.items())})
 
 
 class Request:
     def __init__(self, url="http://localhost", query_params=None, cookies=None):
         self.url = URL(url)
         self.query_params = query_params or {}
-        self.headers = {}
-        self.cookies = cookies or {}
+        self.headers = cookie_headers(cookies or {})
 
 
 class Response:

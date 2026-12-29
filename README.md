@@ -38,6 +38,21 @@ Quick links for the eager ones:
 
 ## Security Notice
 
+### Version `0.26.0` Update: State Cookie Renamed
+
+The `state` cookie could be set by any other subdomain of your site, which allowed login CSRF despite `state`
+validation. It is now called `__Host-sso_state`, and browsers only accept that name from your app's own host.
+
+**This is a breaking change** if you set or read the `sso_state` cookie yourself: use `sso.state_cookie_name`, and set
+the cookie with `Secure`, `Path=/` and no `Domain`. Logins in progress during the upgrade have to be repeated.
+In tests, fake requests need Starlette `Headers` with a `cookie` header, `request.cookies` is no longer read.
+
+You are not protected if you use:
+
+- `allow_insecure_http=True`. The cookie keeps its old name, because browsers require HTTPS for the new one. Don't use
+  it in production, not even behind a proxy that handles HTTPS.
+- `requires_state = False`. Callbacks without `state` are accepted.
+
 ### Version `0.22.0` Update: OAuth `state` Validation Is Now Enabled By Default
 
 The `state` validation added in `0.19.0` was gated behind `SSOBase.requires_state`, which defaulted to `False`.
@@ -46,9 +61,9 @@ login CSRF. This was reported by [@mohammedix88](https://github.com/mohammedix88
 in [GHSA-wgrh-7h2j-rg46](https://github.com/tomasvotava/fastapi-sso/security/advisories/GHSA-wgrh-7h2j-rg46).
 
 Since `0.22.0`, `requires_state` defaults to `True` and a `state` received in the callback is always matched against
-the `sso_state` cookie set at login time.
+the `state` cookie set at login time.
 
-**This is a breaking change.** A login flow that does not carry the `sso_state` cookie back to the callback now fails
+**This is a breaking change.** A login flow that does not carry the `state` cookie back to the callback now fails
 with `401 State cookie not found`. Two cases are affected:
 
 - The SSO instance is not used as a context manager (`async with sso:`), so no state is generated. This usage already
@@ -56,7 +71,7 @@ with `401 State cookie not found`. Two cases are affected:
 - The login and callback endpoints are served from different hosts, so the browser does not return the cookie.
 - The redirect response is built by hand from `get_login_url`, which returns a URL and sets no cookie. This case now
   emits a `SecurityWarning` at login time naming the callback error it will cause. Either switch to
-  `get_login_redirect`, or set the `sso_state` cookie on your own response.
+  `get_login_redirect`, or set the `sso.state_cookie_name` cookie on your own response.
 
 If you cannot carry the cookie across your deployment, you can opt out per instance, at the cost of losing CSRF
 protection:

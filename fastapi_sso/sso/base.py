@@ -16,7 +16,7 @@ import jwt
 import pydantic
 from oauthlib.oauth2 import WebApplicationClient
 from starlette.exceptions import HTTPException
-from starlette.requests import Request
+from starlette.requests import Request, cookie_parser
 from starlette.responses import RedirectResponse
 
 from fastapi_sso.pkce import get_pkce_challenge_pair
@@ -47,6 +47,19 @@ def _media_type(response: httpx.Response) -> str:
     ``Content-Type: application/json; charset=utf-8`` yields ``application/json``.
     """
     return response.headers.get("content-type", "").partition(";")[0].strip().lower()
+
+
+def _read_cookie(request: Request, name: str) -> str | None:
+    """Return the value of the cookie called exactly `name`."""
+    # `request.cookies` strips Unicode whitespace from names. A sibling domain can set `\xa0__Host-name`, which
+    # browsers don't treat as `__Host-` prefixed, and it would be read as `__Host-name`.
+    value = None
+    for header in request.headers.getlist("cookie"):
+        for pair in header.split(";"):
+            key, separator, _ = pair.partition("=")
+            if separator and key.strip(" \t") == name:
+                value = cookie_parser(pair)[name]
+    return value
 
 
 class DiscoveryDocument(TypedDict):
@@ -177,6 +190,19 @@ class SSOBase:
         self._pkce_code_challenge: str | None = None
         self._pkce_code_verifier: str | None = None
         self._pkce_challenge_method = "S256"
+
+    def _cookie_name(self, name: str) -> str:
+        # Browsers accept the prefix only on Secure cookies without a Domain, so other subdomains can't set them.
+        return name if self.allow_insecure_http else f"__Host-{name}"
+
+    @property
+    def state_cookie_name(self) -> str:
+        """Name of the cookie `state` is matched against.
+
+        It is `__Host-sso_state`, or `sso_state` if `allow_insecure_http` is set. The prefixed cookie has to be
+        set with `Secure`, `Path=/` and no `Domain`, otherwise browsers reject it.
+        """
+        return self._cookie_name("sso_state")
 
     @property
     def state(self) -> str | None:
@@ -444,9 +470,10 @@ class SSOBase:
             state = self._generated_state
         if state is not None and not self._binds_state_cookie:
             warnings.warn(
-                "'get_login_url' returns a URL only, so the 'state' it carries is not bound to the 'sso_state' "
-                "cookie and 'verify_and_process' will reject the callback with 'State cookie not found'. Use "
-                "'get_login_redirect', which sets the cookie, or set 'sso_state' on the response yourself.",
+                f"'get_login_url' returns a URL only, so the 'state' it carries is not bound to the "
+                f"'{self.state_cookie_name}' cookie and 'verify_and_process' will reject the callback with 'State "
+                "cookie not found'. Use 'get_login_redirect', which sets the cookie, or set the cookie named by "
+                "'state_cookie_name' on the response yourself.",
                 category=SecurityWarning,
                 stacklevel=2,
             )
@@ -490,7 +517,7 @@ class SSOBase:
             response.set_cookie("pkce_code_verifier", str(self._pkce_code_verifier))
         if state is not None:
             response.set_cookie(
-                "sso_state",
+                self.state_cookie_name,
                 state,
                 httponly=True,
                 samesite="lax",
@@ -567,7 +594,7 @@ class SSOBase:
         if self._state is None and self.requires_state:
             raise SSOLoginError(400, "'state' parameter was not found in callback request")
         if self._state is not None:
-            sso_state = request.cookies.get("sso_state")
+            sso_state = _read_cookie(request, self.state_cookie_name)
             if sso_state is None:
                 raise SSOLoginError(401, "State cookie not found")
             if not secrets.compare_digest(sso_state.encode(), self._state.encode()):

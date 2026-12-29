@@ -94,7 +94,7 @@ class TestProviders:
     async def test_login_url_request_time(self, Provider: type[SSOBase]):
         sso = Provider("client_id", "client_secret")
         async with sso:
-            with pytest.warns(SecurityWarning, match="not bound to the 'sso_state' cookie"):
+            with pytest.warns(SecurityWarning, match="not bound to the '__Host-sso_state' cookie"):
                 url = await sso.get_login_url(redirect_uri="http://localhost")
             assert url.startswith(
                 await sso.authorization_endpoint
@@ -108,7 +108,7 @@ class TestProviders:
         sso = Provider("client_id", "client_secret", redirect_uri="http://localhost")
 
         async with sso:
-            with pytest.warns(SecurityWarning, match="not bound to the 'sso_state' cookie"):
+            with pytest.warns(SecurityWarning, match="not bound to the '__Host-sso_state' cookie"):
                 url = await sso.get_login_url()
             assert url.startswith(
                 await sso.authorization_endpoint
@@ -117,7 +117,7 @@ class TestProviders:
 
     async def assert_get_login_url_and_redirect(self, sso: SSOBase, **kwargs):
         async with sso:
-            with pytest.warns(SecurityWarning, match="not bound to the 'sso_state' cookie"):
+            with pytest.warns(SecurityWarning, match="not bound to the '__Host-sso_state' cookie"):
                 url = await sso.get_login_url(**kwargs)
             redirect = await sso.get_login_redirect(**kwargs)
             assert isinstance(url, str), "Login URL must be a string"
