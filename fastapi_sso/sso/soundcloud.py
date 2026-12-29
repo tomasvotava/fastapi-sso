@@ -28,8 +28,9 @@ class SoundcloudSSO(SSOBase):
 
     async def openid_from_response(self, response: dict, session: Optional["httpx.AsyncClient"] = None) -> OpenID:
         """Return OpenID from user information provided by Soundcloud."""
+        user_id = response.get("id")
         return OpenID(
-            id=str(response.get("id")),
+            id=str(user_id) if user_id is not None else None,
             first_name=response.get("first_name"),
             last_name=response.get("last_name"),
             display_name=response.get("username"),

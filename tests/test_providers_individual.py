@@ -7,8 +7,8 @@ from starlette.datastructures import URL
 from starlette.requests import Request
 from utils import Response, cookie_headers, make_fake_async_client
 
-from fastapi_sso import AppleSSO, BitbucketSSO, DiscordSSO, GithubSSO, NotionSSO, OpenID, SSOLoginError
-from fastapi_sso.sso.base import SecurityWarning
+from fastapi_sso import AppleSSO, BitbucketSSO, DiscordSSO, GithubSSO, NotionSSO, OpenID, SoundcloudSSO, SSOLoginError
+from fastapi_sso.sso.base import SecurityWarning, SSOBase
 
 
 async def test_notion_openid_response():
@@ -108,6 +108,14 @@ async def test_bitbucket_returns_only_confirmed_email(emails: list[dict], expect
     openid = await BitbucketSSO("client_id", "client_secret").openid_from_response({"uuid": "{user-id}"}, session)
     assert openid.email == expected
     assert openid.id == "user-id"
+
+
+@pytest.mark.parametrize("provider_class", [BitbucketSSO, SoundcloudSSO])
+@pytest.mark.parametrize("response", [{}, {"id": None, "uuid": None}])
+async def test_missing_user_id_is_none(provider_class: type[SSOBase], response: dict):
+    session = MagicMock(get=AsyncMock(return_value=Response(json_content={"values": []})))
+    openid = await provider_class("client_id", "client_secret").openid_from_response(response, session)
+    assert openid.id is None
 
 
 @pytest.mark.parametrize("flags", [{"verified": False}, {"verified": None}, {}])
