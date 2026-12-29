@@ -19,6 +19,7 @@ class GoogleSSO(SSOBase):
         if response.get("email_verified"):
             return OpenID(
                 email=response.get("email"),
+                email_verified=True,
                 provider=self.provider,
                 id=response.get("sub"),
                 first_name=response.get("given_name"),

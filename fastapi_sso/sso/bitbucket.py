@@ -55,6 +55,7 @@ class BitbucketSSO(SSOBase):
         email = next((item for item in confirmed if item.get("is_primary") is True), next(iter(confirmed), None))
         return OpenID(
             email=email["email"] if email else None,
+            email_verified=True if email else None,
             display_name=response.get("display_name"),
             provider=self.provider,
             id=str(response.get("uuid")).strip("{}"),

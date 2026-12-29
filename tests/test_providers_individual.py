@@ -55,6 +55,7 @@ async def test_bitbucket_openid_response():
         display_name=valid_response["display_name"],
         provider="bitbucket",
         email="test@example.com",
+        email_verified=True,
         first_name="testuser",
         picture=valid_response["links"]["avatar"]["href"],
     )

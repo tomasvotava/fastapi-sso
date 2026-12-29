@@ -30,5 +30,6 @@ class TidalSSO(SSOBase):
             id=response.get("id"),
             display_name=response["attributes"].get("username"),
             email=response["attributes"].get("email"),
+            email_verified=response["attributes"].get("emailVerified"),
             provider=self.provider,
         )

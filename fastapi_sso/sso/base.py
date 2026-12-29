@@ -84,6 +84,9 @@ class OpenID(pydantic.BaseModel):
 
     id: str | None = None
     email: pydantic.EmailStr | None = None
+    """Not necessarily verified, see `email_verified`."""
+    email_verified: bool | None = None
+    """Whether the provider reports `email` as verified. `None` if unknown."""
     first_name: str | None = None
     last_name: str | None = None
     display_name: str | None = None

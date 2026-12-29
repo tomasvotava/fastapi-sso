@@ -33,6 +33,7 @@ class LinkedInSSO(SSOBase):
     async def openid_from_response(self, response: dict, session: Optional["httpx.AsyncClient"] = None) -> OpenID:
         return OpenID(
             email=response.get("email"),
+            email_verified=response.get("email_verified"),
             provider=self.provider,
             id=response.get("sub"),
             first_name=response.get("given_name"),
