@@ -178,6 +178,7 @@ I tend to process Pull Requests faster when properly caffeinated 😉.
 - Soundcloud (by John) - [john-9474](https://github.com/john-9474)
 - Apple (by John) - [john-9474](https://github.com/john-9474)
 - Tidal (by John) - [john-9474](https://github.com/john-9474)
+- AnyOAuth (by [bucabay](https://github.com/bucabay)) - Google, GitHub and passwordless email through one OAuth 2.0 broker
 
 See [Contributing](#contributing) for a guide on how to contribute your own login provider.
 

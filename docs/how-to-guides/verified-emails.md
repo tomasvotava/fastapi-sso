@@ -11,6 +11,7 @@ These examples show the difference. The list may be incomplete or out of date, s
 
 | Provider | `email_verified` |
 | --- | --- |
+| AnyOAuth | `False` unless the profile reports `emailVerified: true` |
 | Apple, LinkedIn, Notion, Tidal | As reported by the provider |
 | Google | `True`, login fails with `401` otherwise |
 | Discord, Bitbucket | `True`, unverified addresses are dropped (`email` is `None`) |
