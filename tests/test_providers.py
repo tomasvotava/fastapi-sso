@@ -7,8 +7,9 @@ import pytest
 from fastapi.responses import RedirectResponse
 from utils import AnythingDict, Request, Response, make_fake_async_client
 
-from fastapi_sso.sso.base import OpenID, SecurityWarning, SSOBase, SSOLoginError
+from fastapi_sso.sso.anyoauth import AnyOAuthSSO
 from fastapi_sso.sso.apple import AppleSSO
+from fastapi_sso.sso.base import OpenID, SecurityWarning, SSOBase, SSOLoginError
 from fastapi_sso.sso.bitbucket import BitbucketSSO
 from fastapi_sso.sso.discord import DiscordSSO
 from fastapi_sso.sso.facebook import FacebookSSO
@@ -43,6 +44,7 @@ GenericProvider = create_provider(
 )
 
 tested_providers = (
+    AnyOAuthSSO,
     AppleSSO,
     FacebookSSO,
     FitbitSSO,
