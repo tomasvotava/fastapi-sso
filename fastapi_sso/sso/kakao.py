@@ -27,4 +27,9 @@ class KakaoSSO(SSOBase):
         }
 
     async def openid_from_response(self, response: dict, session: Optional["httpx.AsyncClient"] = None) -> OpenID:
-        return OpenID(display_name=response["properties"]["nickname"], provider=self.provider)
+        user_id = response.get("id")
+        return OpenID(
+            id=str(user_id) if user_id is not None else None,
+            display_name=response["properties"]["nickname"],
+            provider=self.provider,
+        )
