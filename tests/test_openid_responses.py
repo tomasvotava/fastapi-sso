@@ -123,7 +123,11 @@ sso_test_cases: tuple[tuple[type[SSOBase], dict[str, Any], OpenID], ...] = (
             email="test@example.com", display_name="Test User", id="test", picture="https://myimage", provider="line"
         ),
     ),
-    (KakaoSSO, {"properties": {"nickname": "Test User"}}, OpenID(provider="kakao", display_name="Test User")),
+    (
+        KakaoSSO,
+        {"id": 123456789, "properties": {"nickname": "Test User"}},
+        OpenID(id="123456789", provider="kakao", display_name="Test User"),
+    ),
     (
         # Gitlab Case 1: full name is empty
         GitlabSSO,
